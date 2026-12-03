@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Directorio BioCultura · Gestión de Puestos Ecológicos y D.O.</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com" onerror="window.__tailwindFailed=true"></script>
+  <script>
+    if (!window.__tailwindFailed && typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Inter', 'sans-serif'] },
+            colors: {
+              forest: {
+                50: '#f3f7f2',
+                100: '#e2ece0',
+                200: '#c5dac2',
+                300: '#9cbf97',
+                400: '#6f9f69',
+                500: '#4d8247',
+                600: '#396634',
+                700: '#2d5a27',
+                800: '#244620',
+                900: '#1e3a1b',
+              },
+              stonebg: '#f8f9f5',
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="window.__leafletFailed=true"></script>
+  <script src="https://unpkg.com/lucide@latest" onerror="window.__lucideFailed=true"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8f9f5;
+      color: #1f2937;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    /* Estilos de respaldo si Tailwind CDN no carga */
+    .btn-primary {
+      background-color: #2d5a27;
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background-color: #1e3a1b;
+    }
+
+    .leaflet-container.vector-ocean {
+      background: radial-gradient(circle at 55% 45%, #eef4f7 0%, #dce7ee 100%) !important;
+    }
+
+    .leaflet-container.picking-location,
+    .leaflet-container.picking-location .leaflet-interactive {
+      cursor: crosshair !important;
+    }
+
+    .leaflet-overlay-pane svg {
+      filter: drop-shadow(0 8px 14px rgba(30, 58, 27, 0.14));
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f3ec;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5c0;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #9cbf97;
+    }
+
+    .ccaa-cluster-wrapper {
+      background: transparent;
+      border: none;
+    }
+    .ccaa-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: auto;
+    }
+    .ccaa-cluster.hovered,
+    .ccaa-cluster:hover {
+      transform: translate(-50%, -50%) scale(1.14);
+      z-index: 1000 !important;
+    }
+    .ccaa-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background: #2d5a27;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(45, 90, 39, 0.35);
+      transition: background-color 0.2s ease;
+    }
+    .ccaa-cluster.hovered .ccaa-badge,
+    .ccaa-cluster:hover .ccaa-badge {
+      background: #d97706;
+    }
+    .ccaa-cluster.empty .ccaa-badge {
+      background: #6b7280;
+      width: 26px;
+      height: 26px;
+      font-size: 11px;
+      opacity: 0.85;
+    }
+    .ccaa-label {
+      margin-top: 3px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #1e3a1b;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+      border: 1px solid #d7e2d4;
+    }
+    .ccaa-cluster.hovered .ccaa-label,
+    .ccaa-cluster:hover .ccaa-label {
+      background: #1e3a1b;
+      color: #ffffff;
+      border-color: #1e3a1b;
+    }
+
+    .biz-pin-wrapper {
+      background: transparent;
+      border: none;
+    }
+    .biz-pin {
+      width: 36px;
+      height: 36px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+      transition: transform 0.2s ease;
+    }
+    .biz-pin:hover,
+    .biz-pin.active-pin {
+      transform: rotate(-45deg) scale(1.18);
+      z-index: 999;
+    }
+    .biz-pin span {
+      transform: rotate(45deg);
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .inset-title-tooltip {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #cbd5c0;
+      color: #2d5a27;
+      font-weight: 700;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      padding: 0;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(30, 58, 27, 0.22);
+      border: 1px solid #e2ece0;
+    }
+    .leaflet-popup-content {
+      margin: 0;
+      width: 320px !important;
+      font-family: 'Inter', sans-serif;
+    }
+    .leaflet-popup-close-button {
+      color: #ffffff !important;
+      top: 8px !important;
+      right: 10px !important;
+      font-size: 20px !important;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col">
+
+  <!-- CABECERA SUPERIOR -->
+  <header class="bg-white border-b border-forest-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 z-30 shadow-xs shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl btn-primary flex items-center justify-center shadow-sm shrink-0">
+        <i data-lucide="sprout" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-extrabold text-forest-900 tracking-tight leading-none">
+            Directorio BioCultura España
+          </h1>
+          <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-forest-100 text-forest-700">
+            Puestos Ecológicos
+          </span>
+        </div>
+        <p class="text-xs text-gray-500 mt-0.5 hidden sm:block">
+          Añade o elimina puestos, marca su punto de origen en el mapa y consulta su ficha completa
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="hidden xl:flex items-center gap-1.5 text-xs text-forest-800 bg-forest-50 border border-forest-200 px-3 py-1.5 rounded-lg font-medium">
+        <i data-lucide="store" class="w-3.5 h-3.5 text-forest-700"></i>
+        <span><strong id="header-total-count">0</strong> puestos activos</span>
+      </div>
+
+      <button
+        id="btn-add-puesto"
+        type="button"
+        class="inline-flex items-center gap-1.5 btn-primary text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer"
+      >
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>Añadir puesto</span>
+      </button>
+
+      <button
+        id="btn-export-json"
+        type="button"
+        title="Descargar copia de seguridad en JSON"
+        class="inline-flex items-center gap-1.5 bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
+      >
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Exportar JSON</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL DIVIDIDO -->
+  <main class="flex-1 flex flex-col-reverse md:flex-row overflow-hidden relative">
+
+    <!-- BARRA LATERAL IZQUIERDA -->
+    <aside class="w-full md:w-[410px] lg:w-[445px] h-[50%] md:h-full bg-stonebg border-t md:border-t-0 md:border-r border-forest-200 flex flex-col z-20 shrink-0 shadow-md">
+
+      <!-- Controles y Filtros -->
+      <div class="p-3 bg-white border-b border-forest-100 space-y-2 shrink-0">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Buscar empresa, productor, ubicación, producto, distribución o contacto..."
+            class="w-full pl-9 pr-8 py-2 text-sm bg-stonebg border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest-600 transition placeholder:text-gray-400"
+          />
+          <button
+            id="btn-clear-search"
+            type="button"
+            title="Limpiar búsqueda"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
+          >
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="relative">
+            <select
+              id="ccaa-select"
+              class="w-full pl-3 pr-7 py-1.5 text-xs font-semibold text-gray-700 bg-stonebg border border-gray-200 rounded-xl appearance-none focus:outline-none focus:ring-2 focus:ring-forest-600 cursor-pointer"
+            >
+              <option value="ALL">Todas las CC.AA.</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+
+          <div class="relative">
+            <select
+              id="distribution-select"
+              class="w-full pl-3 pr-7 py-1.5 text-xs font-semibold text-gray-700 bg-stonebg border border-gray-200 rounded-xl appearance-none focus:outline-none focus:ring-2 focus:ring-forest-600 cursor-pointer"
+            >
+              <option value="ALL">Toda distribución</option>
+              <option value="Minoristas">Minoristas</option>
+              <option value="Mayoristas">Mayoristas</option>
+              <option value="A domicilio">A domicilio</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de estado -->
+      <div class="px-4 py-2 bg-forest-50/80 border-b border-forest-100 flex items-center justify-between text-xs text-forest-800 shrink-0">
+        <span id="results-summary" class="font-medium">Mostrando puestos</span>
+        <button id="btn-reset-filters" type="button" class="hidden text-forest-700 hover:underline font-semibold cursor-pointer">
+          Restablecer filtros
+        </button>
+      </div>
+
+      <!-- Lista de Tarjetas -->
+      <div id="business-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2.5"></div>
+    </aside>
+
+    <!-- ÁREA DEL MAPA INTERACTIVO -->
+    <section class="flex-1 h-[50%] md:h-full relative overflow-hidden">
+      <div id="map" class="w-full h-full z-10 vector-ocean"></div>
+
+      <!-- Conmutador Superior Derecho -->
+      <div class="absolute top-3.5 right-3.5 z-[500] bg-white/95 p-1 rounded-xl shadow-lg border border-forest-200 flex items-center gap-1">
+        <button
+          id="btn-mode-vector"
+          type="button"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer btn-primary shadow-xs"
+        >
+          <i data-lucide="map" class="w-3.5 h-3.5"></i>
+          <span>Mapa España</span>
+        </button>
+        <button
+          id="btn-mode-street"
+          type="button"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-gray-600 hover:bg-forest-50"
+        >
+          <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+          <span>Callejero</span>
+        </button>
+      </div>
+
+      <!-- Indicador de Nivel -->
+      <div id="map-breadcrumb" class="absolute top-3.5 left-14 z-[500] bg-white/95 px-3.5 py-2 rounded-xl shadow-md border border-forest-200 flex items-center gap-2 text-xs max-w-[65%]">
+        <span class="w-2 h-2 rounded-full bg-forest-600 shrink-0"></span>
+        <span id="breadcrumb-text" class="font-bold text-forest-900 truncate">Vista Nacional · Selecciona una Comunidad Autónoma</span>
+      </div>
+
+      <!-- Banner flotante cuando estás eligiendo el punto en el mapa -->
+      <div id="pick-location-banner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-[600] bg-amber-900 text-white px-4 py-2.5 rounded-2xl shadow-2xl border-2 border-amber-300 flex items-center gap-3 text-xs sm:text-sm">
+        <span class="font-bold">📍 Haz clic en el mapa para marcar el punto de origen del puesto</span>
+        <button id="btn-cancel-pick" type="button" class="bg-white/20 hover:bg-white/30 text-white font-semibold px-2.5 py-1 rounded-lg cursor-pointer">
+          Cancelar
+        </button>
+      </div>
+
+      <!-- Botón Flotante Volver a toda España -->
+      <button
+        id="btn-back-spain"
+        type="button"
+        class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-[500] bg-forest-800 hover:bg-forest-900 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-xl border-2 border-white flex items-center gap-2 transition cursor-pointer"
+      >
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Volver a toda España</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- MODAL: AÑADIR / EDITAR PUESTO -->
+  <div id="puesto-modal" class="hidden fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-forest-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="btn-primary px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="store" class="w-5 h-5"></i>
+          <h2 id="modal-form-title" class="font-bold text-base sm:text-lg">Añadir nuevo puesto al mapa</h2>
+        </div>
+        <button id="btn-close-puesto-modal" type="button" class="text-white/80 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="puesto-form" class="p-5 overflow-y-auto custom-scroll space-y-4 text-sm">
+        <input type="hidden" id="puesto-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Nombre de la empresa *</label>
+            <input id="f-empresa" type="text" required placeholder="Ej. EcoHuerta Sierra Norte" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest-600" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Productores / Proveedores *</label>
+            <input id="f-proveedores" type="text" required placeholder="Ej. Cooperativa Valle del Jarama" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Ubicación geográfica (texto) *</label>
+            <input id="f-ubicacion" type="text" required placeholder="Ej. Torrelaguna, Madrid" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest-600" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Comunidad Autónoma *</label>
+            <select id="f-ccaa" required class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-forest-600"></select>
+          </div>
+        </div>
+
+        <!-- Selector de punto en el mapa -->
+        <div class="bg-forest-50 border border-forest-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-forest-900">Punto de origen en el mapa *</p>
+              <p class="text-[11px] text-forest-700">Marca el punto exacto directamente en el mapa o introduce latitud y longitud.</p>
+            </div>
+            <button
+              id="btn-pick-on-map"
+              type="button"
+              class="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition cursor-pointer"
+            >
+              <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+              <span>Poner punto en el mapa</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Latitud</label>
+              <input id="f-lat" type="number" step="any" required value="40.4168" class="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Longitud</label>
+              <input id="f-lng" type="number" step="any" required value="-3.7038" class="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-300 rounded-lg" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">
+            Cartera de productos y beneficios frente a un producto no ecológico *
+          </label>
+          <textarea
+            id="f-productos"
+            rows="3"
+            required
+            placeholder="Describe los productos del puesto y qué beneficios aportan frente a los no ecológicos (sin pesticidas de síntesis, mayor densidad nutricional, suelos vivos, bienestar animal...)"
+            class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest-600"
+          ></textarea>
+        </div>
+
+        <!-- Fotos del stand / productos / equipo -->
+        <div class="bg-stonebg border border-gray-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-gray-800">Fotos de productos en stands (con el equipo / miembros)</p>
+              <p class="text-[11px] text-gray-500">Sube una o varias imágenes (JPG, PNG, WEBP). Se guardan en tu navegador.</p>
+            </div>
+            <label class="inline-flex items-center gap-1.5 bg-white hover:bg-forest-50 text-forest-800 border border-forest-300 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition">
+              <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+              <span>Subir fotos</span>
+              <input id="f-fotos" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+          </div>
+          <div id="f-fotos-preview" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1.5">Distribución *</label>
+            <div class="flex flex-wrap gap-3 pt-0.5">
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
+                <input type="checkbox" name="dist" value="Minoristas" class="rounded text-forest-700 focus:ring-forest-600" />
+                <span>Minoristas</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
+                <input type="checkbox" name="dist" value="Mayoristas" class="rounded text-forest-700 focus:ring-forest-600" />
+                <span>Mayoristas</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
+                <input type="checkbox" name="dist" value="A domicilio" class="rounded text-forest-700 focus:ring-forest-600" />
+                <span>A domicilio</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Página web o contacto *</label>
+            <input id="f-contacto" type="text" required placeholder="https://web.es · correo@empresa.es · 600000000" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest-600" />
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-gray-200 flex items-center justify-end gap-2.5">
+          <button type="button" id="btn-cancel-puesto-modal" class="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold btn-primary rounded-xl shadow-xs cursor-pointer">
+            Guardar puesto
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- VISOR DE IMAGEN AMPLIADA -->
+  <div id="photo-lightbox" class="hidden fixed inset-0 z-[1100] bg-black/80 flex items-center justify-center p-4" onclick="closeLightbox()">
+    <div class="relative max-w-3xl w-full flex flex-col items-center" onclick="event.stopPropagation()">
+      <button type="button" onclick="closeLightbox()" class="self-end mb-2 bg-white/20 hover:bg-white/30 text-white px-3 py-1 rounded-lg text-xs font-bold cursor-pointer">
+        Cerrar ✕
+      </button>
+      <img id="lightbox-img" src="" alt="Foto del stand" class="max-h-[80vh] w-auto rounded-xl shadow-2xl border-2 border-white/30" />
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'biocultura_puestos_v1';
+
+    const CCAA_LIST = [
+      "Andalucía", "Aragón", "Principado de Asturias", "Illes Balears", "Canarias",
+      "Cantabria", "Castilla-La Mancha", "Castilla y León", "Cataluña",
+      "Comunitat Valenciana", "Extremadura", "Galicia", "Comunidad de Madrid",
+      "Región de Murcia", "Comunidad Foral de Navarra", "País Vasco", "La Rioja",
+      "Ceuta", "Melilla"
+    ];
+
+    const PUESTOS_INICIALES = [
+      {
+        id: 1,
+        empresa: "Olivares del Guadalquivir Bio",
+        proveedores: "Cooperativa Agraria Sierra Sur",
+        ubicacion: "Baeza, Jaén",
+        ccaa: "Andalucía",
+        lat: 37.9938,
+        lng: -3.4697,
+        productos: "Aceite de oliva virgen extra ecológico (Picual) y aceitunas aliñadas. Sin residuos de fitosanitarios de síntesis, mayor contenido en polifenoles antioxidantes y manejo regenerativo del suelo.",
+        fotos: [],
+        distribucion: ["Minoristas", "Mayoristas", "A domicilio"],
+        contacto: "https://olivaresguadalquivir-bio.es · hola@olivaresguadalquivir-bio.es"
+      },
+      {
+        id: 2,
+        empresa: "Quesería Pastos de Grazalema",
+        proveedores: "Ganadería Familiar Montes del Sur",
+        ubicacion: "Grazalema, Cádiz",
+        ccaa: "Andalucía",
+        lat: 36.7586,
+        lng: -5.3665,
+        productos: "Quesos curados y semicurados de cabra payoya y oveja merina ecológicos. Leche de animales en pastoreo libre sin piensos transgénicos, con perfil graso más equilibrado y fermentación natural.",
+        fotos: [],
+        distribucion: ["Minoristas", "A domicilio"],
+        contacto: "https://pastosdegrazalema.es · 611 234 567"
+      },
+      {
+        id: 3,
+        empresa: "Bodega Viñas del Pirineo Eco",
+        proveedores: "Viticultores de Altura del Somontano",
+        ubicacion: "Barbastro, Huesca",
+        ccaa: "Aragón",
+        lat: 42.0365,
+        lng: 0.1268,
+        productos: "Vinos ecológicos de garnacha y variedades autóctonas. Cultivo sin herbicidas químicos ni levaduras comerciales, respetando la microbiota de la uva y la biodiversidad del viñedo.",
+        fotos: [],
+        distribucion: ["Minoristas", "Mayoristas"],
+        contacto: "https://vinaspirineo-eco.es · pedidos@vinaspirineo-eco.es"
+      },
+      {
+        id: 4,
+        empresa: "Lácteos y Miel del Nalón",
+        proveedores: "Apicultores y Ganaderos del Valle",
+        ubicacion: "Cangas de Onís, Asturias",
+        ccaa: "Principado de Asturias",
+        lat: 43.3508,
+        lng: -5.1286,
+        productos: "Miel cruda de brezo y castaño y quesos de montaña ecológicos. Extracción en frío sin sobrecalentamiento para conservar enzimas y propiedades naturales, lejos de fuentes de contaminación industrial.",
+        fotos: [],
+        distribucion: ["Minoristas", "A domicilio"],
+        contacto: "https://mieldelnalon.es · contacto@mieldelnalon.es"
+      },
+      {
+        id: 5,
+        empresa: "Finca Volcánica Lanzarote Bio",
+        proveedores: "Agricultores de La Geria",
+        ubicacion: "Yaiza, Las Palmas",
+        ccaa: "Canarias",
+        lat: 28.9765,
+        lng: -13.6932,
+        productos: "Vinos volcánicos, batata y legumbres ecológicas de secano. Cultivo tradicional sobre ceniza volcánica sin riego intensivo ni agroquímicos, con sabores concentrados y bajo impacto hídrico.",
+        fotos: [],
+        distribucion: ["Minoristas", "Mayoristas", "A domicilio"],
+        contacto: "https://volcanicalanzarote-bio.es · info@volcanicalanzarote-bio.es"
+      },
+      {
+        id: 6,
+        empresa: "Obrador Masa Madre de Madrid",
+        proveedores: "Molino Ecológico Tierra de Campos",
+        ubicacion: "Torrelaguna, Madrid",
+        ccaa: "Comunidad de Madrid",
+        lat: 40.8275,
+        lng: -3.5386,
+        productos: "Panes integrales y de espelta ecológicos de fermentación lenta. Harinas molidas a la piedra sin blanqueantes ni mejorantes artificiales, facilitando la digestión y conservando el salvado y germen.",
+        fotos: [],
+        distribucion: ["Minoristas", "A domicilio"],
+        contacto: "https://masamadremadrid.es · 655 789 012"
+      },
+      {
+        id: 7,
+        empresa: "Conservas Rías Gallegas Eco",
+        proveedores: "Bateeiros y Cofradía de Arousa",
+        ubicacion: "Cambados, Pontevedra",
+        ccaa: "Galicia",
+        lat: 42.5145,
+        lng: -8.8142,
+        productos: "Conservas de mejillón y pescado azul en aceite de oliva virgen extra ecológico. Elaboración sin conservantes artificiales ni aceites refinados, manteniendo omega-3 y textura artesanal.",
+        fotos: [],
+        distribucion: ["Minoristas", "Mayoristas"],
+        contacto: "https://riasgallegaseco.es · ventas@riasgallegaseco.es"
+      },
+      {
+        id: 8,
+        empresa: "Huerta y Conservas del Segura",
+        proveedores: "Pequeñas Huertas Ecológicas del Valle",
+        ubicacion: "Calasparra, Murcia",
+        ccaa: "Región de Murcia",
+        lat: 38.2312,
+        lng: -1.6984,
+        productos: "Tomate triturado, alcachofas y mermeladas ecológicas sin azúcares añadidos. Recolección en punto óptimo de maduración sin maduración forzada ni restos de pesticidas.",
+        fotos: [],
+        distribucion: ["Minoristas", "Mayoristas", "A domicilio"],
+        contacto: "https://huertasegura-bio.es · hola@huertasegura-bio.es"
+      }
+    ];
+
+    function loadPuestos() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(PUESTOS_INICIALES));
+      return JSON.parse(JSON.stringify(PUESTOS_INICIALES));
+    }
+
+    function savePuestos() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(PUESTOS_DATA));
+      } catch (e) {
+        alert('Aviso: el espacio de almacenamiento del navegador está lleno (probablemente por fotos muy pesadas). Elimina alguna foto o exporta a JSON.');
+      }
+      document.getElementById('header-total-count').textContent = PUESTOS_DATA.length;
+    }
+
+    let PUESTOS_DATA = loadPuestos();
+
+    // Polígonos vectoriales de las 17 CC.AA. + Ceuta y Melilla
+    const SPAIN_CCAA_GEOJSON = {
+      "type": "FeatureCollection",
+      "features": [
+        { "type": "Feature", "properties": { "name": "Galicia", "center": [42.75, -7.95] }, "geometry": { "type": "Polygon", "coordinates": [[[-9.29,42.10],[-9.25,43.05],[-8.85,43.45],[-7.85,43.75],[-7.05,43.55],[-6.85,42.85],[-6.75,42.25],[-7.45,41.85],[-8.20,41.82],[-8.88,41.88],[-9.29,42.10]]] } },
+        { "type": "Feature", "properties": { "name": "Principado de Asturias", "center": [43.30, -5.85] }, "geometry": { "type": "Polygon", "coordinates": [[[-7.05,43.55],[-6.10,43.60],[-5.35,43.50],[-4.52,43.39],[-4.65,43.05],[-5.60,42.98],[-6.65,42.92],[-6.85,42.85],[-7.05,43.55]]] } },
+        { "type": "Feature", "properties": { "name": "Cantabria", "center": [43.18, -3.98] }, "geometry": { "type": "Polygon", "coordinates": [[[-4.52,43.39],[-3.78,43.48],[-3.15,43.35],[-3.25,42.95],[-3.95,42.78],[-4.65,43.05],[-4.52,43.39]]] } },
+        { "type": "Feature", "properties": { "name": "País Vasco", "center": [43.05, -2.55] }, "geometry": { "type": "Polygon", "coordinates": [[[-3.15,43.35],[-2.65,43.42],[-1.79,43.36],[-1.95,42.95],[-2.45,42.55],[-3.05,42.65],[-3.25,42.95],[-3.15,43.35]]] } },
+        { "type": "Feature", "properties": { "name": "Comunidad Foral de Navarra", "center": [42.65, -1.65] }, "geometry": { "type": "Polygon", "coordinates": [[[-1.79,43.36],[-0.75,42.92],[-1.15,42.30],[-1.55,41.95],[-2.25,42.25],[-2.45,42.55],[-1.95,42.95],[-1.79,43.36]]] } },
+        { "type": "Feature", "properties": { "name": "La Rioja", "center": [42.28, -2.48] }, "geometry": { "type": "Polygon", "coordinates": [[[-3.05,42.65],[-2.45,42.55],[-2.25,42.25],[-1.75,42.02],[-2.15,41.95],[-2.95,42.15],[-3.05,42.65]]] } },
+        { "type": "Feature", "properties": { "name": "Aragón", "center": [41.50, -0.65] }, "geometry": { "type": "Polygon", "coordinates": [[[-0.75,42.92],[0.72,42.68],[0.75,41.55],[0.25,40.75],[-0.65,40.12],[-1.55,40.35],[-1.95,41.15],[-1.85,41.85],[-1.55,41.95],[-1.15,42.30],[-0.75,42.92]]] } },
+        { "type": "Feature", "properties": { "name": "Cataluña", "center": [41.78, 1.65] }, "geometry": { "type": "Polygon", "coordinates": [[[0.72,42.68],[1.85,42.45],[3.28,42.42],[3.15,41.85],[2.15,41.32],[1.15,41.05],[0.55,40.55],[0.25,40.75],[0.75,41.55],[0.72,42.68]]] } },
+        { "type": "Feature", "properties": { "name": "Castilla y León", "center": [41.75, -4.65] }, "geometry": { "type": "Polygon", "coordinates": [[[-6.75,42.25],[-6.65,42.92],[-5.60,42.98],[-4.65,43.05],[-3.95,42.78],[-3.25,42.95],[-3.05,42.65],[-2.95,42.15],[-2.15,41.95],[-1.85,41.85],[-1.95,41.15],[-2.65,40.95],[-3.45,41.15],[-3.65,40.85],[-4.45,40.35],[-5.55,40.25],[-6.75,40.35],[-6.90,41.15],[-6.45,41.65],[-6.75,42.25]]] } },
+        { "type": "Feature", "properties": { "name": "Comunidad de Madrid", "center": [40.48, -3.68] }, "geometry": { "type": "Polygon", "coordinates": [[[-4.45,40.35],[-3.65,40.85],[-3.45,41.15],[-3.12,40.65],[-3.15,40.05],[-3.85,39.95],[-4.45,40.35]]] } },
+        { "type": "Feature", "properties": { "name": "Castilla-La Mancha", "center": [39.55, -3.05] }, "geometry": { "type": "Polygon", "coordinates": [[[-4.45,40.35],[-3.85,39.95],[-3.15,40.05],[-3.12,40.65],[-2.65,40.95],[-1.95,41.15],[-1.55,40.35],[-1.15,39.55],[-1.05,38.75],[-1.75,38.35],[-2.65,38.45],[-3.55,38.42],[-4.65,38.65],[-5.15,39.15],[-5.10,39.85],[-4.45,40.35]]] } },
+        { "type": "Feature", "properties": { "name": "Extremadura", "center": [39.15, -6.15] }, "geometry": { "type": "Polygon", "coordinates": [[[-6.75,40.35],[-5.55,40.25],[-5.10,39.85],[-5.15,39.15],[-4.95,38.65],[-5.65,38.05],[-6.65,38.02],[-7.25,38.35],[-7.15,39.15],[-7.45,39.65],[-6.95,40.15],[-6.75,40.35]]] } },
+        { "type": "Feature", "properties": { "name": "Comunitat Valenciana", "center": [39.52, -0.62] }, "geometry": { "type": "Polygon", "coordinates": [[[0.55,40.55],[0.15,39.95],[-0.32,39.45],[-0.10,38.85],[-0.45,38.25],[-0.78,37.88],[-1.05,38.15],[-1.05,38.75],[-1.15,39.55],[-1.25,40.05],[-0.65,40.12],[0.25,40.75],[0.55,40.55]]] } },
+        { "type": "Feature", "properties": { "name": "Región de Murcia", "center": [38.02, -1.45] }, "geometry": { "type": "Polygon", "coordinates": [[[-1.75,38.35],[-1.05,38.75],[-1.05,38.15],[-0.78,37.88],[-0.85,37.58],[-1.65,37.38],[-2.15,37.65],[-2.15,38.15],[-1.75,38.35]]] } },
+        { "type": "Feature", "properties": { "name": "Andalucía", "center": [37.45, -4.55] }, "geometry": { "type": "Polygon", "coordinates": [[[-7.25,38.35],[-6.65,38.02],[-5.65,38.05],[-4.95,38.65],[-4.65,38.65],[-3.55,38.42],[-2.65,38.45],[-2.15,38.15],[-2.15,37.65],[-1.65,37.38],[-1.95,36.75],[-2.85,36.72],[-3.65,36.74],[-4.45,36.68],[-5.35,36.02],[-6.15,36.55],[-6.55,36.95],[-7.42,37.18],[-7.48,37.75],[-7.25,38.35]]] } },
+        { "type": "Feature", "properties": { "name": "Illes Balears", "center": [39.62, 2.95] }, "geometry": { "type": "MultiPolygon", "coordinates": [[[[2.35,39.55],[2.75,39.88],[3.25,39.95],[3.42,39.65],[3.02,39.28],[2.52,39.38],[2.35,39.55]]], [[[3.82,39.98],[4.15,40.08],[4.32,39.88],[3.98,39.82],[3.82,39.98]]], [[[1.22,38.92],[1.48,39.08],[1.62,38.95],[1.38,38.85],[1.22,38.92]]]] } },
+        { "type": "Feature", "properties": { "name": "Canarias", "center": [28.35, -15.65], "isCanarias": true }, "geometry": { "type": "MultiPolygon", "coordinates": [[[[-17.98,28.65],[-17.75,28.82],[-17.72,28.55],[-17.88,28.45],[-17.98,28.65]]], [[[-17.32,28.15],[-17.12,28.18],[-17.15,28.02],[-17.34,28.04],[-17.32,28.15]]], [[[-18.12,27.75],[-17.92,27.82],[-17.95,27.65],[-18.14,27.68],[-18.12,27.75]]], [[[-16.90,28.35],[-16.22,28.58],[-16.15,28.42],[-16.55,28.02],[-16.85,28.12],[-16.90,28.35]]], [[[-15.82,28.05],[-15.42,28.16],[-15.38,27.82],[-15.72,27.75],[-15.82,28.05]]], [[[-14.52,28.35],[-13.85,28.72],[-13.82,28.45],[-14.28,28.05],[-14.52,28.35]]], [[[-13.82,28.92],[-13.45,29.22],[-13.48,28.95],[-13.78,28.84],[-13.82,28.92]]]] } },
+        { "type": "Feature", "properties": { "name": "Ceuta", "center": [35.89, -5.32] }, "geometry": { "type": "Polygon", "coordinates": [[[-5.38,35.91],[-5.28,35.91],[-5.28,35.87],[-5.38,35.87],[-5.38,35.91]]] } },
+        { "type": "Feature", "properties": { "name": "Melilla", "center": [35.29, -2.94] }, "geometry": { "type": "Polygon", "coordinates": [[[-2.97,35.31],[-2.91,35.31],[-2.91,35.27],[-2.97,35.27],[-2.97,35.31]]] } }
+      ]
+    };
+
+    const CANARIAS_OFFSET = { dLat: 7.45, dLng: 5.55 };
+
+    function projectCoords(lat, lng, isCanarias, mapMode) {
+      if (isCanarias && mapMode === 'vector') {
+        return [Number(lat) + CANARIAS_OFFSET.dLat, Number(lng) + CANARIAS_OFFSET.dLng];
+      }
+      return [Number(lat), Number(lng)];
+    }
+
+    function unprojectCoords(lat, lng, isCanarias, mapMode) {
+      if (isCanarias && mapMode === 'vector') {
+        return [Number(lat) - CANARIAS_OFFSET.dLat, Number(lng) - CANARIAS_OFFSET.dLng];
+      }
+      return [Number(lat), Number(lng)];
+    }
+
+    function transformGeoJsonForMode(geojson, mapMode) {
+      const cloned = JSON.parse(JSON.stringify(geojson));
+      if (mapMode !== 'vector') return cloned;
+      cloned.features.forEach(feat => {
+        if (feat.properties.isCanarias) {
+          feat.properties.projectedCenter = [
+            feat.properties.center[0] + CANARIAS_OFFSET.dLat,
+            feat.properties.center[1] + CANARIAS_OFFSET.dLng
+          ];
+          const shiftRing = ring => ring.map(([lng, lat]) => [lng + CANARIAS_OFFSET.dLng, lat + CANARIAS_OFFSET.dLat]);
+          if (feat.geometry.type === 'Polygon') {
+            feat.geometry.coordinates = feat.geometry.coordinates.map(shiftRing);
+          } else if (feat.geometry.type === 'MultiPolygon') {
+            feat.geometry.coordinates = feat.geometry.coordinates.map(poly => poly.map(shiftRing));
+          }
+        } else {
+          feat.properties.projectedCenter = feat.properties.center;
+        }
+      });
+      return cloned;
+    }
+
+    const state = {
+      mapMode: 'vector',
+      viewLevel: 1,
+      selectedCCAA: 'ALL',
+      selectedDist: 'ALL',
+      searchQuery: '',
+      activePuestoId: null,
+      pickingLocation: false,
+      draftPhotos: []
+    };
+
+    const SPAIN_VECTOR_BOUNDS = [[34.5, -13.2], [44.1, 4.7]];
+    const SPAIN_STREET_BOUNDS = [[27.4, -18.3], [43.9, 4.5]];
+
+    let map = null;
+    let streetTileLayer = null;
+    let vectorPolygonsLayer = null;
+    let insetBoxLayer = null;
+    let ccaaCountersLayer = null;
+    let puestoPinsLayer = null;
+    let draftMarker = null;
+
+    const polygonByCCAA = {};
+    const pinMarkerByPuestoId = {};
+
+    function refreshIcons() {
+      if (!window.__lucideFailed && typeof lucide !== 'undefined' && lucide.createIcons) {
+        try { lucide.createIcons(); } catch (e) {}
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getFilteredPuestos() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return PUESTOS_DATA.filter(p => {
+        const matchCCAA = state.selectedCCAA === 'ALL' || p.ccaa === state.selectedCCAA;
+        const matchDist = state.selectedDist === 'ALL' || (Array.isArray(p.distribucion) && p.distribucion.includes(state.selectedDist));
+        const distText = Array.isArray(p.distribucion) ? p.distribucion.join(' ') : '';
+        const matchSearch = !q || (
+          (p.empresa || '').toLowerCase().includes(q) ||
+          (p.proveedores || '').toLowerCase().includes(q) ||
+          (p.ubicacion || '').toLowerCase().includes(q) ||
+          (p.ccaa || '').toLowerCase().includes(q) ||
+          (p.productos || '').toLowerCase().includes(q) ||
+          distText.toLowerCase().includes(q) ||
+          (p.contacto || '').toLowerCase().includes(q)
+        );
+        return matchCCAA && matchDist && matchSearch;
+      });
+    }
+
+    function getCountsByCCAA() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const counts = {};
+      SPAIN_CCAA_GEOJSON.features.forEach(f => { counts[f.properties.name] = 0; });
+
+      PUESTOS_DATA.forEach(p => {
+        const matchDist = state.selectedDist === 'ALL' || (Array.isArray(p.distribucion) && p.distribucion.includes(state.selectedDist));
+        const distText = Array.isArray(p.distribucion) ? p.distribucion.join(' ') : '';
+        const matchSearch = !q || (
+          (p.empresa || '').toLowerCase().includes(q) ||
+          (p.proveedores || '').toLowerCase().includes(q) ||
+          (p.ubicacion || '').toLowerCase().includes(q) ||
+          (p.ccaa || '').toLowerCase().includes(q) ||
+          (p.productos || '').toLowerCase().includes(q) ||
+          distText.toLowerCase().includes(q) ||
+          (p.contacto || '').toLowerCase().includes(q)
+        );
+        if (matchDist && matchSearch && counts[p.ccaa] !== undefined) {
+          counts[p.ccaa]++;
+        }
+      });
+      return counts;
+    }
+
+    function drawVectorMapAndCounters() {
+      if (!map) return;
+      vectorPolygonsLayer.clearLayers();
+      insetBoxLayer.clearLayers();
+      ccaaCountersLayer.clearLayers();
+      Object.keys(polygonByCCAA).forEach(k => delete polygonByCCAA[k]);
+
+      const transformedGeo = transformGeoJsonForMode(SPAIN_CCAA_GEOJSON, state.mapMode);
+      const counts = getCountsByCCAA();
+
+      if (state.mapMode === 'vector') {
+        const insetBounds = [[34.75, -12.95], [36.95, -7.65]];
+        const rect = L.rectangle(insetBounds, {
+          color: '#7a9874',
+          weight: 1.5,
+          dashArray: '5, 5',
+          fillColor: '#e4eef3',
+          fillOpacity: 0.65,
+          interactive: false
+        }).addTo(insetBoxLayer);
+
+        rect.bindTooltip('Islas Canarias', {
+          permanent: true,
+          direction: 'top',
+          offset: [0, 2],
+          className: 'inset-title-tooltip'
+        });
+      }
+
+      L.geoJSON(transformedGeo, {
+        style: feature => {
+          const name = feature.properties.name;
+          const isSelected = state.selectedCCAA === name;
+          if (state.mapMode === 'street') {
+            return {
+              color: isSelected ? '#2d5a27' : '#4d8247',
+              weight: isSelected ? 2.5 : 1.2,
+              fillColor: isSelected ? '#6f9f69' : '#2d5a27',
+              fillOpacity: isSelected ? 0.14 : 0.04
+            };
+          }
+          return {
+            color: '#ffffff',
+            weight: isSelected ? 2.4 : 1.4,
+            fillColor: isSelected ? '#b7d4b2' : '#dce8d8',
+            fillOpacity: 1
+          };
+        },
+        onEachFeature: (feature, layer) => {
+          const ccaaName = feature.properties.name;
+          polygonByCCAA[ccaaName] = layer;
+
+          layer.on({
+            mouseover: () => highlightCCAA(ccaaName, true),
+            mouseout: () => highlightCCAA(ccaaName, false),
+            click: () => {
+              if (!state.pickingLocation) enterCCAA(ccaaName);
+            }
+          });
+
+          if (state.viewLevel === 1) {
+            const count = counts[ccaaName] || 0;
+            const center = feature.properties.projectedCenter || feature.properties.center;
+            const shortName = ccaaName
+              .replace('Principado de ', '')
+              .replace('Comunidad Foral de ', '')
+              .replace('Comunidad de ', '')
+              .replace('Región de ', '');
+
+            const iconHtml = `
+              <div id="cluster-${ccaaName.replace(/\s+/g, '-')}" class="ccaa-cluster ${count === 0 ? 'empty' : ''}">
+                <div class="ccaa-badge">${count}</div>
+                <div class="ccaa-label">${escapeHtml(shortName)}</div>
+              </div>
+            `;
+
+            const marker = L.marker(center, {
+              icon: L.divIcon({
+                html: iconHtml,
+                className: 'ccaa-cluster-wrapper',
+                iconSize: [0, 0]
+              }),
+              keyboard: false
+            }).addTo(ccaaCountersLayer);
+
+            marker.on('mouseover', () => highlightCCAA(ccaaName, true));
+            marker.on('mouseout', () => highlightCCAA(ccaaName, false));
+            marker.on('click', () => {
+              if (!state.pickingLocation) enterCCAA(ccaaName);
+            });
+          }
+        }
+      }).addTo(vectorPolygonsLayer);
+    }
+
+    function highlightCCAA(ccaaName, isHovered) {
+      const layer = polygonByCCAA[ccaaName];
+      const isSelected = state.selectedCCAA === ccaaName;
+      if (layer) {
+        if (state.mapMode === 'vector') {
+          layer.setStyle({
+            fillColor: isHovered ? '#9cbf97' : (isSelected ? '#b7d4b2' : '#dce8d8'),
+            weight: isHovered || isSelected ? 2.4 : 1.4,
+            color: isHovered ? '#2d5a27' : '#ffffff'
+          });
+          if (isHovered) layer.bringToFront();
+        } else {
+          layer.setStyle({
+            fillColor: isHovered ? '#4d8247' : '#2d5a27',
+            fillOpacity: isHovered ? 0.2 : (isSelected ? 0.14 : 0.04),
+            weight: isHovered || isSelected ? 2.5 : 1.2
+          });
+        }
+      }
+      const clusterEl = document.getElementById(`cluster-${ccaaName.replace(/\s+/g, '-')}`);
+      if (clusterEl) {
+        clusterEl.classList.toggle('hovered', isHovered);
+      }
+    }
+
+    function buildPopupHtml(p) {
+      const distBadges = (Array.isArray(p.distribucion) ? p.distribucion : [])
+        .map(d => `<span class="bg-forest-50 text-forest-800 border border-forest-200 px-2 py-0.5 rounded-md text-[10px] font-bold">${escapeHtml(d)}</span>`)
+        .join('');
+
+      const fotosHtml = (Array.isArray(p.fotos) && p.fotos.length > 0)
+        ? `<div class="flex gap-1.5 overflow-x-auto custom-scroll py-1">
+            ${p.fotos.map(src => `<img src="${src}" onclick="openLightbox('${src}')" class="w-16 h-16 object-cover rounded-lg border border-gray-200 shrink-0 cursor-pointer" alt="Foto stand" />`).join('')}
+           </div>`
+        : `<p class="text-[11px] text-gray-400 italic">Sin fotos adjuntas todavía</p>`;
+
+      const contactoClean = (p.contacto || '').trim();
+      const isUrl = /^https?:\/\//i.test(contactoClean);
+      const contactoHtml = isUrl
+        ? `<a href="${escapeHtml(contactoClean)}" target="_blank" rel="noopener noreferrer" class="text-forest-700 font-semibold underline break-all">${escapeHtml(contactoClean)}</a>`
+        : `<span class="font-semibold text-gray-800 break-all">${escapeHtml(contactoClean)}</span>`;
+
+      return `
+        <div class="bg-white">
+          <div style="background-color: #2d5a27;" class="px-4 py-3 text-white">
+            <div class="text-[10px] uppercase tracking-wider font-bold opacity-85">Puesto ecológico</div>
+            <h3 class="font-bold text-sm leading-snug mt-0.5 pr-4">${escapeHtml(p.empresa)}</h3>
+          </div>
+          <div class="p-3.5 space-y-2.5 text-xs text-gray-700 max-h-[340px] overflow-y-auto custom-scroll">
+            <div>
+              <span class="font-bold text-gray-900">Productores / Proveedores:</span>
+              <span>${escapeHtml(p.proveedores)}</span>
+            </div>
+            <div>
+              <span class="font-bold text-gray-900">Ubicación geográfica:</span>
+              <span>${escapeHtml(p.ubicacion)} (${escapeHtml(p.ccaa)})</span>
+            </div>
+            <div>
+              <span class="font-bold text-gray-900 block mb-0.5">Cartera de productos y beneficios vs. no ecológico:</span>
+              <p class="text-gray-600 leading-relaxed bg-stonebg p-2 rounded-lg border border-gray-100">${escapeHtml(p.productos)}</p>
+            </div>
+            <div>
+              <span class="font-bold text-gray-900 block mb-0.5">Fotos de productos en stands / equipo:</span>
+              ${fotosHtml}
+            </div>
+            <div>
+              <span class="font-bold text-gray-900 block mb-1">Distribución:</span>
+              <div class="flex flex-wrap gap-1">${distBadges || '<span class="text-gray-400">No especificada</span>'}</div>
+            </div>
+            <div class="pt-1 border-t border-gray-100">
+              <span class="font-bold text-gray-900">Web / contacto:</span> ${contactoHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPuestoPins() {
+      if (!map) return;
+      puestoPinsLayer.clearLayers();
+      Object.keys(pinMarkerByPuestoId).forEach(k => delete pinMarkerByPuestoId[k]);
+
+      const showPins = state.viewLevel === 2 || state.searchQuery.trim().length > 0 || state.selectedDist !== 'ALL';
+      if (!showPins) return;
+
+      const puestos = getFilteredPuestos();
+      puestos.forEach(p => {
+        const isCanarias = p.ccaa === 'Canarias';
+        const [lat, lng] = projectCoords(p.lat, p.lng, isCanarias, state.mapMode);
+        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+        const pinHtml = `
+          <div id="biz-pin-${p.id}" class="biz-pin ${state.activePuestoId === p.id ? 'active-pin' : ''}" style="background-color: #2d5a27;">
+            <span>🌿</span>
+          </div>
+        `;
+
+        const marker = L.marker([lat, lng], {
+          icon: L.divIcon({
+            html: pinHtml,
+            className: 'biz-pin-wrapper',
+            iconSize: [36, 36],
+            iconAnchor: [18, 36],
+            popupAnchor: [0, -34]
+          })
+        }).addTo(puestoPinsLayer);
+
+        marker.bindPopup(buildPopupHtml(p), { maxWidth: 330 });
+        marker.on('click', () => {
+          state.activePuestoId = p.id;
+          highlightSidebarCard(p.id);
+        });
+        pinMarkerByPuestoId[p.id] = marker;
+      });
+    }
+
+    function enterCCAA(ccaaName, targetPuesto = null) {
+      state.viewLevel = 2;
+      state.selectedCCAA = ccaaName;
+      document.getElementById('ccaa-select').value = ccaaName;
+      document.getElementById('btn-back-spain').classList.remove('hidden');
+      document.getElementById('breadcrumb-text').textContent = `Comunidad Autónoma · ${ccaaName}`;
+
+      drawVectorMapAndCounters();
+      renderPuestoPins();
+      renderSidebarList();
+      updateFiltersUI();
+
+      if (!map) return;
+
+      if (targetPuesto) {
+        const isCanarias = targetPuesto.ccaa === 'Canarias';
+        const [lat, lng] = projectCoords(targetPuesto.lat, targetPuesto.lng, isCanarias, state.mapMode);
+        map.flyTo([lat, lng], isCanarias && state.mapMode === 'vector' ? 9 : 10, { duration: 0.85 });
+        setTimeout(() => {
+          const pin = pinMarkerByPuestoId[targetPuesto.id];
+          if (pin) pin.openPopup();
+        }, 900);
+      } else {
+        const layer = polygonByCCAA[ccaaName];
+        if (layer) {
+          map.flyToBounds(layer.getBounds(), { padding: [45, 45], maxZoom: 9.5, duration: 0.8 });
+        }
+      }
+    }
+
+    function returnToAllSpain() {
+      state.viewLevel = 1;
+      state.selectedCCAA = 'ALL';
+      state.activePuestoId = null;
+      document.getElementById('ccaa-select').value = 'ALL';
+      document.getElementById('btn-back-spain').classList.add('hidden');
+      document.getElementById('breadcrumb-text').textContent = 'Vista Nacional · Selecciona una Comunidad Autónoma';
+
+      if (map) {
+        map.closePopup();
+        const bounds = state.mapMode === 'vector' ? SPAIN_VECTOR_BOUNDS : SPAIN_STREET_BOUNDS;
+        map.flyToBounds(bounds, { padding: [20, 20], duration: 0.8 });
+      }
+      drawVectorMapAndCounters();
+      renderPuestoPins();
+      renderSidebarList();
+      updateFiltersUI();
+    }
+
+    function setMapMode(mode) {
+      if (state.mapMode === mode || !map) return;
+      state.mapMode = mode;
+
+      const mapEl = document.getElementById('map');
+      const btnVector = document.getElementById('btn-mode-vector');
+      const btnStreet = document.getElementById('btn-mode-street');
+
+      if (mode === 'vector') {
+        if (streetTileLayer) map.removeLayer(streetTileLayer);
+        mapEl.classList.add('vector-ocean');
+        btnVector.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer btn-primary shadow-xs';
+        btnStreet.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-gray-600 hover:bg-forest-50';
+      } else {
+        if (streetTileLayer) streetTileLayer.addTo(map);
+        mapEl.classList.remove('vector-ocean');
+        btnStreet.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer btn-primary shadow-xs';
+        btnVector.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-gray-600 hover:bg-forest-50';
+      }
+
+      map.closePopup();
+      drawVectorMapAndCounters();
+      renderPuestoPins();
+
+      if (state.viewLevel === 2 && state.selectedCCAA !== 'ALL') {
+        const layer = polygonByCCAA[state.selectedCCAA];
+        if (layer) map.flyToBounds(layer.getBounds(), { padding: [45, 45], maxZoom: 9.5, duration: 0.7 });
+      } else {
+        const bounds = mode === 'vector' ? SPAIN_VECTOR_BOUNDS : SPAIN_STREET_BOUNDS;
+        map.flyToBounds(bounds, { padding: [20, 20], duration: 0.7 });
+      }
+    }
+
+    function populateCCAASelects() {
+      const filterSelect = document.getElementById('ccaa-select');
+      const formSelect = document.getElementById('f-ccaa');
+      filterSelect.innerHTML = '<option value="ALL">Todas las CC.AA.</option>';
+      formSelect.innerHTML = '';
+
+      CCAA_LIST.forEach(name => {
+        const o1 = document.createElement('option');
+        o1.value = name;
+        o1.textContent = name;
+        filterSelect.appendChild(o1);
+
+        const o2 = document.createElement('option');
+        o2.value = name;
+        o2.textContent = name;
+        formSelect.appendChild(o2);
+      });
+    }
+
+    function renderSidebarList() {
+      const listEl = document.getElementById('business-list');
+      const puestos = getFilteredPuestos();
+      document.getElementById('results-summary').textContent =
+        `Mostrando ${puestos.length} ${puestos.length === 1 ? 'puesto' : 'puestos'}`;
+
+      if (puestos.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white border border-dashed border-gray-300 rounded-2xl p-6 text-center space-y-2 mt-3">
+            <div class="text-3xl">🌱</div>
+            <p class="font-bold text-gray-800 text-sm">No hay puestos que coincidan</p>
+            <p class="text-xs text-gray-500">Prueba a cambiar los filtros o añade un nuevo puesto con el botón superior.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = puestos.map(p => {
+        const isSelected = state.activePuestoId === p.id;
+        const distTags = (Array.isArray(p.distribucion) ? p.distribucion : [])
+          .map(d => `<span class="bg-forest-50 text-forest-800 border border-forest-200 px-2 py-0.5 rounded-md text-[10px] font-semibold">${escapeHtml(d)}</span>`)
+          .join('');
+
+        const thumbs = (Array.isArray(p.fotos) && p.fotos.length > 0)
+          ? `<div class="flex gap-1.5 mt-2">
+              ${p.fotos.slice(0, 3).map(src => `<img src="${src}" class="w-12 h-12 object-cover rounded-lg border border-gray-200" alt="Stand" />`).join('')}
+              ${p.fotos.length > 3 ? `<span class="w-12 h-12 rounded-lg bg-gray-100 text-gray-600 text-xs font-bold flex items-center justify-center">+${p.fotos.length - 3}</span>` : ''}
+             </div>`
+          : '';
+
+        return `
+          <article
+            id="card-puesto-${p.id}"
+            data-id="${p.id}"
+            class="puesto-card bg-white rounded-xl p-3.5 border transition cursor-pointer hover:shadow-md ${
+              isSelected ? 'border-forest-700 ring-2 ring-forest-600/25' : 'border-gray-200 hover:border-forest-400'
+            }"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-gray-900 leading-snug">${escapeHtml(p.empresa)}</h3>
+                <p class="text-xs text-forest-800 font-medium mt-0.5">🤝 ${escapeHtml(p.proveedores)}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                <button
+                  type="button"
+                  onclick="editPuesto(${p.id})"
+                  title="Editar puesto"
+                  class="p-1.5 text-gray-500 hover:text-forest-800 hover:bg-forest-50 rounded-lg transition cursor-pointer"
+                >
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button
+                  type="button"
+                  onclick="deletePuesto(${p.id})"
+                  title="Eliminar puesto"
+                  class="p-1.5 text-gray-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                >
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <p class="text-xs text-gray-500 mt-1.5">
+              📍 <strong>${escapeHtml(p.ubicacion)}</strong> · <span class="text-gray-400">${escapeHtml(p.ccaa)}</span>
+            </p>
+
+            <p class="text-xs text-gray-600 mt-2 line-clamp-2 leading-relaxed">
+              ${escapeHtml(p.productos)}
+            </p>
+
+            ${thumbs}
+
+            <div class="mt-2.5 pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1">${distTags}</div>
+              <span class="text-[11px] text-gray-500 truncate max-w-[160px]" title="${escapeHtml(p.contacto)}">
+                ${escapeHtml(p.contacto)}
+              </span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      refreshIcons();
+
+      document.querySelectorAll('.puesto-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = Number(card.getAttribute('data-id'));
+          const puesto = PUESTOS_DATA.find(item => item.id === id);
+          if (!puesto) return;
+          state.activePuestoId = puesto.id;
+          highlightSidebarCard(puesto.id);
+          enterCCAA(puesto.ccaa, puesto);
+        });
+      });
+    }
+
+    function highlightSidebarCard(id) {
+      document.querySelectorAll('.puesto-card').forEach(el => {
+        el.classList.remove('border-forest-700', 'ring-2', 'ring-forest-600/25');
+        el.classList.add('border-gray-200');
+      });
+      const el = document.getElementById(`card-puesto-${id}`);
+      if (el) {
+        el.classList.remove('border-gray-200');
+        el.classList.add('border-forest-700', 'ring-2', 'ring-forest-600/25');
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function updateFiltersUI() {
+      const hasFilters = state.selectedCCAA !== 'ALL' || state.selectedDist !== 'ALL' || state.searchQuery.trim() !== '';
+      document.getElementById('btn-reset-filters').classList.toggle('hidden', !hasFilters);
+      document.getElementById('btn-clear-search').classList.toggle('hidden', state.searchQuery.trim() === '');
+    }
+
+    // =========================================================================
+    // AÑADIR, EDITAR Y ELIMINAR PUESTOS + ELEGIR PUNTO EN EL MAPA
+    // =========================================================================
+    function renderDraftPhotos() {
+      const box = document.getElementById('f-fotos-preview');
+      if (!state.draftPhotos.length) {
+        box.innerHTML = '<span class="text-[11px] text-gray-400">Ninguna foto seleccionada</span>';
+        return;
+      }
+      box.innerHTML = state.draftPhotos.map((src, idx) => `
+        <div class="relative w-16 h-16">
+          <img src="${src}" class="w-16 h-16 object-cover rounded-lg border border-gray-300" alt="Vista previa" />
+          <button
+            type="button"
+            onclick="removeDraftPhoto(${idx})"
+            class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center shadow cursor-pointer"
+          >✕</button>
+        </div>
+      `).join('');
+    }
+
+    window.removeDraftPhoto = function(idx) {
+      state.draftPhotos.splice(idx, 1);
+      renderDraftPhotos();
+    };
+
+    window.openLightbox = function(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('photo-lightbox').classList.remove('hidden');
+    };
+
+    window.closeLightbox = function() {
+      document.getElementById('photo-lightbox').classList.add('hidden');
+    };
+
+    function openPuestoModal(puestoToEdit = null) {
+      const modal = document.getElementById('puesto-modal');
+      const form = document.getElementById('puesto-form');
+      form.reset();
+
+      if (puestoToEdit) {
+        document.getElementById('modal-form-title').textContent = 'Editar puesto';
+        document.getElementById('puesto-id').value = puestoToEdit.id;
+        document.getElementById('f-empresa').value = puestoToEdit.empresa || '';
+        document.getElementById('f-proveedores').value = puestoToEdit.proveedores || '';
+        document.getElementById('f-ubicacion').value = puestoToEdit.ubicacion || '';
+        document.getElementById('f-ccaa').value = puestoToEdit.ccaa || 'Comunidad de Madrid';
+        document.getElementById('f-lat').value = puestoToEdit.lat ?? 40.4168;
+        document.getElementById('f-lng').value = puestoToEdit.lng ?? -3.7038;
+        document.getElementById('f-productos').value = puestoToEdit.productos || '';
+        document.getElementById('f-contacto').value = puestoToEdit.contacto || '';
+        state.draftPhotos = Array.isArray(puestoToEdit.fotos) ? [...puestoToEdit.fotos] : [];
+
+        const distSet = new Set(puestoToEdit.distribucion || []);
+        form.querySelectorAll('input[name="dist"]').forEach(cb => {
+          cb.checked = distSet.has(cb.value);
+        });
+      } else {
+        document.getElementById('modal-form-title').textContent = 'Añadir nuevo puesto al mapa';
+        document.getElementById('puesto-id').value = '';
+        document.getElementById('f-ccaa').value = state.selectedCCAA !== 'ALL' ? state.selectedCCAA : 'Comunidad de Madrid';
+        document.getElementById('f-lat').value = '40.4168';
+        document.getElementById('f-lng').value = '-3.7038';
+        state.draftPhotos = [];
+      }
+
+      renderDraftPhotos();
+      modal.classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closePuestoModal() {
+      document.getElementById('puesto-modal').classList.add('hidden');
+    }
+
+    window.editPuesto = function(id) {
+      const item = PUESTOS_DATA.find(p => p.id === id);
+      if (item) openPuestoModal(item);
+    };
+
+    window.deletePuesto = function(id) {
+      const item = PUESTOS_DATA.find(p => p.id === id);
+      if (!item) return;
+      if (!confirm(`¿Seguro que quieres eliminar el puesto "${item.empresa}"?`)) return;
+
+      PUESTOS_DATA = PUESTOS_DATA.filter(p => p.id !== id);
+      if (state.activePuestoId === id) state.activePuestoId = null;
+      savePuestos();
+      if (map) map.closePopup();
+      drawVectorMapAndCounters();
+      renderPuestoPins();
+      renderSidebarList();
+    };
+
+    function startPickingLocation() {
+      if (!map) {
+        alert('El mapa no está disponible en este momento; puedes escribir la latitud y longitud directamente.');
+        return;
+      }
+      state.pickingLocation = true;
+      closePuestoModal();
+      document.getElementById('map').classList.add('picking-location');
+      document.getElementById('pick-location-banner').classList.remove('hidden');
+    }
+
+    function stopPickingLocation(reopenModal = true) {
+      state.pickingLocation = false;
+      document.getElementById('map').classList.remove('picking-location');
+      document.getElementById('pick-location-banner').classList.add('hidden');
+      if (reopenModal) {
+        document.getElementById('puesto-modal').classList.remove('hidden');
+      }
+    }
+
+    function initMapSafe() {
+      if (window.__leafletFailed || typeof L === 'undefined') {
+        document.getElementById('map').innerHTML = `
+          <div class="h-full flex items-center justify-center p-6 text-center text-sm text-gray-600">
+            <div>
+              <p class="font-bold text-forest-900 mb-1">No se pudo cargar Leaflet desde internet</p>
+              <p>Comprueba tu conexión para visualizar el mapa interactivo, o gestiona los puestos desde la barra lateral.</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      map = L.map('map', {
+        zoomControl: true,
+        attributionControl: true,
+        minZoom: 5,
+        maxZoom: 18,
+        zoomSnap: 0.25
+      });
+
+      streetTileLayer = L.tileLayer(
+        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        { attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 19 }
+      );
+
+      vectorPolygonsLayer = L.layerGroup().addTo(map);
+      insetBoxLayer = L.layerGroup().addTo(map);
+      ccaaCountersLayer = L.layerGroup().addTo(map);
+      puestoPinsLayer = L.layerGroup().addTo(map);
+
+      map.on('click', e => {
+        if (!state.pickingLocation) return;
+        const isCanariasForm = document.getElementById('f-ccaa').value === 'Canarias';
+        const [realLat, realLng] = unprojectCoords(e.latlng.lat, e.latlng.lng, isCanariasForm, state.mapMode);
+
+        document.getElementById('f-lat').value = realLat.toFixed(5);
+        document.getElementById('f-lng').value = realLng.toFixed(5);
+
+        if (draftMarker) map.removeLayer(draftMarker);
+        draftMarker = L.circleMarker(e.latlng, {
+          radius: 8,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: '#d97706',
+          fillOpacity: 1
+        }).addTo(map);
+
+        stopPickingLocation(true);
+      });
+
+      drawVectorMapAndCounters();
+      renderPuestoPins();
+      map.fitBounds(SPAIN_VECTOR_BOUNDS, { padding: [20, 20] });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('header-total-count').textContent = PUESTOS_DATA.length;
+      populateCCAASelects();
+      renderSidebarList();
+      updateFiltersUI();
+      initMapSafe();
+      refreshIcons();
+
+      document.getElementById('btn-add-puesto').addEventListener('click', () => openPuestoModal(null));
+      document.getElementById('btn-close-puesto-modal').addEventListener('click', closePuestoModal);
+      document.getElementById('btn-cancel-puesto-modal').addEventListener('click', closePuestoModal);
+      document.getElementById('btn-pick-on-map').addEventListener('click', startPickingLocation);
+      document.getElementById('btn-cancel-pick').addEventListener('click', () => stopPickingLocation(true));
+
+      // Subida de fotos
+      document.getElementById('f-fotos').addEventListener('change', e => {
+        const files = Array.from(e.target.files || []);
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            if (ev.target && ev.target.result) {
+              state.draftPhotos.push(ev.target.result);
+              renderDraftPhotos();
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+        e.target.value = '';
+      });
+
+      // Guardar formulario de puesto
+      document.getElementById('puesto-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const idVal = document.getElementById('puesto-id').value;
+        const distribucion = Array.from(document.querySelectorAll('input[name="dist"]:checked')).map(cb => cb.value);
+
+        const nuevo = {
+          id: idVal ? Number(idVal) : Date.now(),
+          empresa: document.getElementById('f-empresa').value.trim(),
+          proveedores: document.getElementById('f-proveedores').value.trim(),
+          ubicacion: document.getElementById('f-ubicacion').value.trim(),
+          ccaa: document.getElementById('f-ccaa').value,
+          lat: parseFloat(document.getElementById('f-lat').value),
+          lng: parseFloat(document.getElementById('f-lng').value),
+          productos: document.getElementById('f-productos').value.trim(),
+          fotos: [...state.draftPhotos],
+          distribucion,
+          contacto: document.getElementById('f-contacto').value.trim()
+        };
+
+        if (Number.isNaN(nuevo.lat) || Number.isNaN(nuevo.lng)) {
+          alert('Introduce coordenadas válidas de latitud y longitud.');
+          return;
+        }
+
+        if (idVal) {
+          PUESTOS_DATA = PUESTOS_DATA.map(item => item.id === nuevo.id ? nuevo : item);
+        } else {
+          PUESTOS_DATA.unshift(nuevo);
+        }
+
+        if (draftMarker && map) {
+          map.removeLayer(draftMarker);
+          draftMarker = null;
+        }
+
+        savePuestos();
+        closePuestoModal();
+        state.activePuestoId = nuevo.id;
+        enterCCAA(nuevo.ccaa, nuevo);
+      });
+
+      // Exportar JSON
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(PUESTOS_DATA, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'puestos-biocultura.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Filtros
+      const searchInput = document.getElementById('search-input');
+      searchInput.addEventListener('input', e => {
+        state.searchQuery = e.target.value;
+        drawVectorMapAndCounters();
+        renderPuestoPins();
+        renderSidebarList();
+        updateFiltersUI();
+      });
+
+      document.getElementById('btn-clear-search').addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        drawVectorMapAndCounters();
+        renderPuestoPins();
+        renderSidebarList();
+        updateFiltersUI();
+      });
+
+      document.getElementById('ccaa-select').addEventListener('change', e => {
+        const val = e.target.value;
+        if (val === 'ALL') returnToAllSpain();
+        else enterCCAA(val);
+      });
+
+      document.getElementById('distribution-select').addEventListener('change', e => {
+        state.selectedDist = e.target.value;
+        drawVectorMapAndCounters();
+        renderPuestoPins();
+        renderSidebarList();
+        updateFiltersUI();
+      });
+
+      document.getElementById('btn-back-spain').addEventListener('click', returnToAllSpain);
+
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        state.selectedDist = 'ALL';
+        document.getElementById('distribution-select').value = 'ALL';
+        returnToAllSpain();
+      });
+
+      document.getElementById('btn-mode-vector').addEventListener('click', () => setMapMode('vector'));
+      document.getElementById('btn-mode-street').addEventListener('click', () => setMapMode('street'));
+    });
+  </script>
+</body>
+</html>
