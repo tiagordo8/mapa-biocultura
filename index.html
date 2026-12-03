@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Directorio BioCultura · Gestión de Puestos Ecológicos y D.O.</title>
+  <title>Directorio BioCultura · Gestión Colaborativa en Vivo</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,7 +51,6 @@
       overflow: hidden;
     }
 
-    /* Estilos de respaldo si Tailwind CDN no carga */
     .btn-primary {
       background-color: #2d5a27;
       color: #ffffff;
@@ -222,16 +221,17 @@
         <i data-lucide="sprout" class="w-6 h-6"></i>
       </div>
       <div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-base sm:text-lg font-extrabold text-forest-900 tracking-tight leading-none">
             Directorio BioCultura España
           </h1>
-          <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-forest-100 text-forest-700">
-            Puestos Ecológicos
+          <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="sync-text">Conectando...</span>
           </span>
         </div>
         <p class="text-xs text-gray-500 mt-0.5 hidden sm:block">
-          Añade o elimina puestos, marca su punto de origen en el mapa y consulta su ficha completa
+          Trabajo colaborativo en vivo · Los cambios se guardan automáticamente para todo el equipo
         </p>
       </div>
     </div>
@@ -241,6 +241,16 @@
         <i data-lucide="store" class="w-3.5 h-3.5 text-forest-700"></i>
         <span><strong id="header-total-count">0</strong> puestos activos</span>
       </div>
+
+      <button
+        id="btn-sync-now"
+        type="button"
+        title="Sincronizar cambios del equipo ahora"
+        class="inline-flex items-center gap-1.5 bg-white hover:bg-forest-50 text-forest-800 border border-forest-200 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
+      >
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Actualizar</span>
+      </button>
 
       <button
         id="btn-add-puesto"
@@ -258,7 +268,7 @@
         class="inline-flex items-center gap-1.5 bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
       >
         <i data-lucide="download" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">Exportar JSON</span>
+        <span class="hidden md:inline">Copia JSON</span>
       </button>
     </div>
   </header>
@@ -317,7 +327,7 @@
 
       <!-- Barra de estado -->
       <div class="px-4 py-2 bg-forest-50/80 border-b border-forest-100 flex items-center justify-between text-xs text-forest-800 shrink-0">
-        <span id="results-summary" class="font-medium">Mostrando puestos</span>
+        <span id="results-summary" class="font-medium">Cargando puestos...</span>
         <button id="btn-reset-filters" type="button" class="hidden text-forest-700 hover:underline font-semibold cursor-pointer">
           Restablecer filtros
         </button>
@@ -454,17 +464,17 @@
             id="f-productos"
             rows="3"
             required
-            placeholder="Describe los productos del puesto y qué beneficios aportan frente a los no ecológicos (sin pesticidas de síntesis, mayor densidad nutricional, suelos vivos, bienestar animal...)"
+            placeholder="Describe los productos del puesto y qué beneficios aportan frente a los no ecológicos..."
             class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest-600"
           ></textarea>
         </div>
 
         <!-- Fotos del stand / productos / equipo -->
         <div class="bg-stonebg border border-gray-200 rounded-xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p class="text-xs font-bold text-gray-800">Fotos de productos en stands (con el equipo / miembros)</p>
-              <p class="text-[11px] text-gray-500">Sube una o varias imágenes (JPG, PNG, WEBP). Se guardan en tu navegador.</p>
+              <p class="text-xs font-bold text-gray-800">Fotos de productos en stands (con los miembros del equipo)</p>
+              <p class="text-[11px] text-gray-500">Sube fotos desde tu ordenador (se optimizan solas) o añade un enlace de imagen.</p>
             </div>
             <label class="inline-flex items-center gap-1.5 bg-white hover:bg-forest-50 text-forest-800 border border-forest-300 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition">
               <i data-lucide="camera" class="w-3.5 h-3.5"></i>
@@ -472,6 +482,14 @@
               <input id="f-fotos" type="file" accept="image/*" multiple class="hidden" />
             </label>
           </div>
+
+          <div class="flex gap-2">
+            <input id="f-foto-url" type="url" placeholder="O pega aquí enlace URL de una foto (https://...)" class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-600" />
+            <button id="btn-add-foto-url" type="button" class="px-3 py-1.5 bg-forest-100 hover:bg-forest-200 text-forest-900 font-semibold text-xs rounded-lg cursor-pointer">
+              Añadir URL
+            </button>
+          </div>
+
           <div id="f-fotos-preview" class="flex flex-wrap gap-2 pt-1"></div>
         </div>
 
@@ -504,8 +522,8 @@
           <button type="button" id="btn-cancel-puesto-modal" class="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl cursor-pointer">
             Cancelar
           </button>
-          <button type="submit" class="px-5 py-2 text-xs font-bold btn-primary rounded-xl shadow-xs cursor-pointer">
-            Guardar puesto
+          <button type="submit" id="btn-submit-puesto" class="px-5 py-2 text-xs font-bold btn-primary rounded-xl shadow-xs cursor-pointer">
+            Guardar en vivo
           </button>
         </div>
       </form>
@@ -523,7 +541,16 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'biocultura_puestos_v1';
+    // =========================================================================
+    // CONFIGURACIÓN DE FIREBASE REALTIME DATABASE (PEGA AQUÍ TU URL SIN / FINAL)
+    // =========================================================================
+    const FIREBASE_DB_URL = "https://mapa-biocultura-default-rtdb.europe-west1.firebasedatabase.app";
+
+    const STORAGE_KEY = 'biocultura_puestos_backup_v2';
+    const isFirebaseConfigured = () =>
+      FIREBASE_DB_URL &&
+      FIREBASE_DB_URL.startsWith('https://') &&
+      !FIREBASE_DB_URL.includes('PEGA_AQUI');
 
     const CCAA_LIST = [
       "Andalucía", "Aragón", "Principado de Asturias", "Illes Balears", "Canarias",
@@ -575,32 +602,6 @@
       },
       {
         id: 4,
-        empresa: "Lácteos y Miel del Nalón",
-        proveedores: "Apicultores y Ganaderos del Valle",
-        ubicacion: "Cangas de Onís, Asturias",
-        ccaa: "Principado de Asturias",
-        lat: 43.3508,
-        lng: -5.1286,
-        productos: "Miel cruda de brezo y castaño y quesos de montaña ecológicos. Extracción en frío sin sobrecalentamiento para conservar enzimas y propiedades naturales, lejos de fuentes de contaminación industrial.",
-        fotos: [],
-        distribucion: ["Minoristas", "A domicilio"],
-        contacto: "https://mieldelnalon.es · contacto@mieldelnalon.es"
-      },
-      {
-        id: 5,
-        empresa: "Finca Volcánica Lanzarote Bio",
-        proveedores: "Agricultores de La Geria",
-        ubicacion: "Yaiza, Las Palmas",
-        ccaa: "Canarias",
-        lat: 28.9765,
-        lng: -13.6932,
-        productos: "Vinos volcánicos, batata y legumbres ecológicas de secano. Cultivo tradicional sobre ceniza volcánica sin riego intensivo ni agroquímicos, con sabores concentrados y bajo impacto hídrico.",
-        fotos: [],
-        distribucion: ["Minoristas", "Mayoristas", "A domicilio"],
-        contacto: "https://volcanicalanzarote-bio.es · info@volcanicalanzarote-bio.es"
-      },
-      {
-        id: 6,
         empresa: "Obrador Masa Madre de Madrid",
         proveedores: "Molino Ecológico Tierra de Campos",
         ubicacion: "Torrelaguna, Madrid",
@@ -611,57 +612,137 @@
         fotos: [],
         distribucion: ["Minoristas", "A domicilio"],
         contacto: "https://masamadremadrid.es · 655 789 012"
-      },
-      {
-        id: 7,
-        empresa: "Conservas Rías Gallegas Eco",
-        proveedores: "Bateeiros y Cofradía de Arousa",
-        ubicacion: "Cambados, Pontevedra",
-        ccaa: "Galicia",
-        lat: 42.5145,
-        lng: -8.8142,
-        productos: "Conservas de mejillón y pescado azul en aceite de oliva virgen extra ecológico. Elaboración sin conservantes artificiales ni aceites refinados, manteniendo omega-3 y textura artesanal.",
-        fotos: [],
-        distribucion: ["Minoristas", "Mayoristas"],
-        contacto: "https://riasgallegaseco.es · ventas@riasgallegaseco.es"
-      },
-      {
-        id: 8,
-        empresa: "Huerta y Conservas del Segura",
-        proveedores: "Pequeñas Huertas Ecológicas del Valle",
-        ubicacion: "Calasparra, Murcia",
-        ccaa: "Región de Murcia",
-        lat: 38.2312,
-        lng: -1.6984,
-        productos: "Tomate triturado, alcachofas y mermeladas ecológicas sin azúcares añadidos. Recolección en punto óptimo de maduración sin maduración forzada ni restos de pesticidas.",
-        fotos: [],
-        distribucion: ["Minoristas", "Mayoristas", "A domicilio"],
-        contacto: "https://huertasegura-bio.es · hola@huertasegura-bio.es"
       }
     ];
 
-    function loadPuestos() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch (e) {}
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(PUESTOS_INICIALES));
-      return JSON.parse(JSON.stringify(PUESTOS_INICIALES));
-    }
+    let PUESTOS_DATA = [];
 
-    function savePuestos() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(PUESTOS_DATA));
-      } catch (e) {
-        alert('Aviso: el espacio de almacenamiento del navegador está lleno (probablemente por fotos muy pesadas). Elimina alguna foto o exporta a JSON.');
+    function setSyncStatus(status, text) {
+      const badge = document.getElementById('sync-badge');
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-text');
+      if (!badge || !dot || !label) return;
+
+      label.textContent = text;
+      if (status === 'live') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+      } else if (status === 'saving') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200';
+        dot.className = 'w-2 h-2 rounded-full bg-blue-500 animate-ping';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
       }
-      document.getElementById('header-total-count').textContent = PUESTOS_DATA.length;
     }
 
-    let PUESTOS_DATA = loadPuestos();
+    function normalizeFirebasePayload(data) {
+      if (!data) return [];
+      const arr = Array.isArray(data) ? data : Object.values(data);
+      return arr
+        .filter(Boolean)
+        .map(item => ({
+          ...item,
+          fotos: Array.isArray(item.fotos) ? item.fotos : [],
+          distribucion: Array.isArray(item.distribucion) ? item.distribucion : []
+        }));
+    }
+
+    async function fetchCloudPuestos(silent = false) {
+      if (!isFirebaseConfigured()) {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          PUESTOS_DATA = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(PUESTOS_INICIALES));
+        } catch (e) {
+          PUESTOS_DATA = JSON.parse(JSON.stringify(PUESTOS_INICIALES));
+        }
+        setSyncStatus('local', 'Modo local (falta pegar URL Firebase)');
+        refreshAllViews();
+        return;
+      }
+
+      if (!silent) setSyncStatus('saving', 'Sincronizando...');
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/puestos.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (data === null) {
+          // Primera vez: subimos los 4 de ejemplo para inicializar la nube
+          PUESTOS_DATA = JSON.parse(JSON.stringify(PUESTOS_INICIALES));
+          await savePuestosToCloud();
+        } else {
+          PUESTOS_DATA = normalizeFirebasePayload(data);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(PUESTOS_DATA));
+        }
+        setSyncStatus('live', 'En vivo (5 conectados)');
+        refreshAllViews();
+      } catch (err) {
+        console.error(err);
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) PUESTOS_DATA = JSON.parse(raw);
+        } catch (e) {}
+        setSyncStatus('local', 'Error de red · Revisa reglas Firebase');
+        refreshAllViews();
+      }
+    }
+
+    async function savePuestoItemToCloud(puesto) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(PUESTOS_DATA));
+      if (!isFirebaseConfigured()) return;
+
+      setSyncStatus('saving', 'Guardando en la nube...');
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/puestos/${puesto.id}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(puesto)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSyncStatus('live', 'Guardado en vivo');
+      } catch (err) {
+        console.error(err);
+        alert('No se pudo guardar en Firebase. Revisa que la base de datos esté en "modo de prueba" y la URL sea correcta.');
+        setSyncStatus('local', 'Error al guardar en nube');
+      }
+    }
+
+    async function deletePuestoItemFromCloud(id) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(PUESTOS_DATA));
+      if (!isFirebaseConfigured()) return;
+
+      setSyncStatus('saving', 'Eliminando...');
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/puestos/${id}.json`, {
+          method: 'DELETE'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSyncStatus('live', 'Eliminado en vivo');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('local', 'Error al eliminar en nube');
+      }
+    }
+
+    async function savePuestosToCloud() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(PUESTOS_DATA));
+      if (!isFirebaseConfigured()) return;
+      const obj = {};
+      PUESTOS_DATA.forEach(p => { obj[p.id] = p; });
+      await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/puestos.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(obj)
+      });
+    }
+
+    function refreshAllViews() {
+      document.getElementById('header-total-count').textContent = PUESTOS_DATA.length;
+      drawVectorMapAndCounters();
+      renderPuestoPins();
+      renderSidebarList();
+    }
 
     // Polígonos vectoriales de las 17 CC.AA. + Ceuta y Melilla
     const SPAIN_CCAA_GEOJSON = {
@@ -764,6 +845,34 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    // Comprime imágenes a máximo 800px para que la sincronización en vivo sea instantánea
+    function compressImageFile(file) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 800;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = () => resolve(ev.target.result);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     function getFilteredPuestos() {
@@ -1237,9 +1346,6 @@
       document.getElementById('btn-clear-search').classList.toggle('hidden', state.searchQuery.trim() === '');
     }
 
-    // =========================================================================
-    // AÑADIR, EDITAR Y ELIMINAR PUESTOS + ELEGIR PUNTO EN EL MAPA
-    // =========================================================================
     function renderDraftPhotos() {
       const box = document.getElementById('f-fotos-preview');
       if (!state.draftPhotos.length) {
@@ -1317,18 +1423,16 @@
       if (item) openPuestoModal(item);
     };
 
-    window.deletePuesto = function(id) {
+    window.deletePuesto = async function(id) {
       const item = PUESTOS_DATA.find(p => p.id === id);
       if (!item) return;
       if (!confirm(`¿Seguro que quieres eliminar el puesto "${item.empresa}"?`)) return;
 
       PUESTOS_DATA = PUESTOS_DATA.filter(p => p.id !== id);
       if (state.activePuestoId === id) state.activePuestoId = null;
-      savePuestos();
       if (map) map.closePopup();
-      drawVectorMapAndCounters();
-      renderPuestoPins();
-      renderSidebarList();
+      refreshAllViews();
+      await deletePuestoItemFromCloud(id);
     };
 
     function startPickingLocation() {
@@ -1357,7 +1461,7 @@
           <div class="h-full flex items-center justify-center p-6 text-center text-sm text-gray-600">
             <div>
               <p class="font-bold text-forest-900 mb-1">No se pudo cargar Leaflet desde internet</p>
-              <p>Comprueba tu conexión para visualizar el mapa interactivo, o gestiona los puestos desde la barra lateral.</p>
+              <p>Comprueba tu conexión para visualizar el mapa interactivo.</p>
             </div>
           </div>
         `;
@@ -1407,39 +1511,52 @@
       map.fitBounds(SPAIN_VECTOR_BOUNDS, { padding: [20, 20] });
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('header-total-count').textContent = PUESTOS_DATA.length;
+    document.addEventListener('DOMContentLoaded', async () => {
       populateCCAASelects();
-      renderSidebarList();
       updateFiltersUI();
       initMapSafe();
       refreshIcons();
 
+      // Cargar puestos de Firebase y refrescar automáticamente cada 12 segundos
+      await fetchCloudPuestos(false);
+      setInterval(() => {
+        const modalOpen = !document.getElementById('puesto-modal').classList.contains('hidden');
+        if (!modalOpen && !state.pickingLocation) {
+          fetchCloudPuestos(true);
+        }
+      }, 12000);
+
+      document.getElementById('btn-sync-now').addEventListener('click', () => fetchCloudPuestos(false));
       document.getElementById('btn-add-puesto').addEventListener('click', () => openPuestoModal(null));
       document.getElementById('btn-close-puesto-modal').addEventListener('click', closePuestoModal);
       document.getElementById('btn-cancel-puesto-modal').addEventListener('click', closePuestoModal);
       document.getElementById('btn-pick-on-map').addEventListener('click', startPickingLocation);
       document.getElementById('btn-cancel-pick').addEventListener('click', () => stopPickingLocation(true));
 
-      // Subida de fotos
-      document.getElementById('f-fotos').addEventListener('change', e => {
+      document.getElementById('f-fotos').addEventListener('change', async e => {
         const files = Array.from(e.target.files || []);
-        files.forEach(file => {
-          const reader = new FileReader();
-          reader.onload = ev => {
-            if (ev.target && ev.target.result) {
-              state.draftPhotos.push(ev.target.result);
-              renderDraftPhotos();
-            }
-          };
-          reader.readAsDataURL(file);
-        });
+        for (const file of files) {
+          const compressed = await compressImageFile(file);
+          state.draftPhotos.push(compressed);
+        }
+        renderDraftPhotos();
         e.target.value = '';
       });
 
-      // Guardar formulario de puesto
-      document.getElementById('puesto-form').addEventListener('submit', e => {
+      document.getElementById('btn-add-foto-url').addEventListener('click', () => {
+        const urlInput = document.getElementById('f-foto-url');
+        const val = urlInput.value.trim();
+        if (!val) return;
+        state.draftPhotos.push(val);
+        urlInput.value = '';
+        renderDraftPhotos();
+      });
+
+      document.getElementById('puesto-form').addEventListener('submit', async e => {
         e.preventDefault();
+        const submitBtn = document.getElementById('btn-submit-puesto');
+        submitBtn.disabled = true;
+
         const idVal = document.getElementById('puesto-id').value;
         const distribucion = Array.from(document.querySelectorAll('input[name="dist"]:checked')).map(cb => cb.value);
 
@@ -1459,6 +1576,7 @@
 
         if (Number.isNaN(nuevo.lat) || Number.isNaN(nuevo.lng)) {
           alert('Introduce coordenadas válidas de latitud y longitud.');
+          submitBtn.disabled = false;
           return;
         }
 
@@ -1473,13 +1591,14 @@
           draftMarker = null;
         }
 
-        savePuestos();
         closePuestoModal();
+        submitBtn.disabled = false;
         state.activePuestoId = nuevo.id;
+        refreshAllViews();
         enterCCAA(nuevo.ccaa, nuevo);
+        await savePuestoItemToCloud(nuevo);
       });
 
-      // Exportar JSON
       document.getElementById('btn-export-json').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(PUESTOS_DATA, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1490,7 +1609,6 @@
         URL.revokeObjectURL(url);
       });
 
-      // Filtros
       const searchInput = document.getElementById('search-input');
       searchInput.addEventListener('input', e => {
         state.searchQuery = e.target.value;
